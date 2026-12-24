@@ -1,37 +1,50 @@
----
-
 ## AI Agent Integration (Person 2)
 
-This component provides an English-language AI assistant for the
-Breast Cancer Classification system.
+This component implements an English-language AI Agent for the Breast Cancer Classification system using a locally hosted Large Language Model (LLM) and Tool Calling.
 
 ### Architecture
 
 - **LLM:** Qwen2.5:3b served locally using Ollama.
-- **Agent:** Python-based assistant.
-- **Prediction Tool:** `agent/prediction_tool.py`
+- **Agent:** Python-based AI assistant.
+- **Tool Calling:** Ollama function/tool calling mechanism.
+- **Prediction Tool:** `agent/prediction_tool.py`.
 - **Backend API:** Part 1 FastAPI inference service.
 - **Input Validation:** Python-based validation before prediction.
-- **Testing:** Pytest automated tests.
+- **Automated Testing:** Pytest.
+
+### Architecture Workflow
+
+1. The user provides a JSON object containing the required features.
+2. The Agent validates the input.
+3. The Agent sends a Tool Calling request to Qwen2.5:3b through Ollama.
+4. Qwen invokes the `predict_breast_cancer` tool.
+5. The Agent verifies the tool name and required feature structure.
+6. The Agent passes the original validated user-provided values to the Part 1 prediction tool.
+7. The prediction tool sends an HTTP POST request to the Part 1 FastAPI endpoint.
+8. The Agent displays the prediction returned by the API.
+
+**API Endpoint:**
+
+`POST http://127.0.0.1:8000/predict`
 
 ### Required Features
 
 The prediction model requires exactly 10 numerical features:
 
-1. mean_radius
-2. mean_texture
-3. mean_perimeter
-4. mean_area
-5. mean_smoothness
-6. mean_compactness
-7. mean_concavity
-8. mean_concave_points
-9. mean_symmetry
-10. mean_fractal_dimension
+1. `mean_radius`
+2. `mean_texture`
+3. `mean_perimeter`
+4. `mean_area`
+5. `mean_smoothness`
+6. `mean_compactness`
+7. `mean_concavity`
+8. `mean_concave_points`
+9. `mean_symmetry`
+10. `mean_fractal_dimension`
 
 ### Setup
 
-Create and activate a virtual environment:
+Create and activate a Python virtual environment:
 
 ```powershell
 py -3.12 -m venv .venv
@@ -44,17 +57,33 @@ Install dependencies:
 python -m pip install -r requirements.txt
 ```
 
-### Running the Agent
+### LLM Setup
 
-Make sure Ollama is running and the Qwen model is available:
+Install Ollama and download the Qwen model:
 
 ```bash
 ollama pull qwen2.5:3b
 ```
 
-Make sure the Part 1 FastAPI service is running on port 8000.
+Make sure the Ollama service is running and the model is available.
 
-Start the Agent from the project root:
+The default Ollama endpoint is:
+
+`http://127.0.0.1:11434`
+
+### Running the Agent
+
+**1. Start the Part 1 FastAPI service**
+
+Make sure the Part 1 API is running on port 8000.
+
+**2. Start the Ollama service**
+
+Ensure Ollama is running and accessible from the Agent environment.
+
+**3. Start the Agent**
+
+From the project root directory:
 
 ```powershell
 python -m agent.agent
@@ -63,6 +92,7 @@ python -m agent.agent
 ### Prediction Input
 
 The Agent accepts a JSON object containing all 10 required features.
+
 Both single-line and multi-line JSON input are supported.
 
 Example:
@@ -84,7 +114,7 @@ Example:
 
 ### Input Validation and Guardrails
 
-Python validates the input before calling the Part 1 prediction service.
+The Agent validates user input before sending a prediction request.
 
 The validation layer rejects:
 
@@ -94,18 +124,42 @@ The validation layer rejects:
 - NaN and Infinity values.
 - Boolean values.
 
-### Automated Tests
+The Agent also verifies the prediction tool name, the number of tool calls, and the required feature structure.
 
-Run the validation test suite:
+The original validated user-provided values are preserved when calling the Part 1 API rather than relying on values returned by the LLM.
+
+### Automated Testing
+
+Run the complete test suite:
 
 ```powershell
 python -m pytest tests/test_agent.py -v
 ```
 
-The test suite currently includes 8 automated tests covering
-valid inputs and invalid feature values.
+The test suite currently contains **16 automated tests** covering:
+
+- Valid feature inputs.
+- Missing and unexpected features.
+- Invalid numeric values.
+- NaN and Infinity values.
+- Boolean values.
+- Tool argument validation.
+- Preservation of original user values.
+- Successful prediction tool execution.
+- API connection errors.
+- API timeout handling.
+
+The API tool tests use mocked HTTP responses to test success and failure scenarios without requiring a live Part 1 service.
+
+### End-to-End Testing
+
+The Agent was manually tested with:
+
+- Qwen2.5:3b running through Ollama.
+- Tool Calling successfully invoking `predict_breast_cancer`.
+- Part 1 FastAPI successfully processing the prediction request.
+- The Agent successfully displaying the API response.
 
 ### Important Notice
 
-This project is experimental and is not a medical diagnosis.
-Predictions must not replace professional medical evaluation.
+This project is experimental and is not a medical diagnosis. Predictions must not replace professional medical evaluation.
