@@ -1,39 +1,111 @@
-# Breast Cancer Classification API (MLOps)
+---
 
-FastAPI inference service serving `ml/artifacts/model.joblib` with Kubernetes manifests in `k8s/`.
+## AI Agent Integration (Person 2)
 
-## Endpoints
-- `GET /health` — Health check
-- `POST /predict` — Breast cancer classification inference
-- `GET /docs` — Interactive OpenAPI docs
+This component provides an English-language AI assistant for the
+Breast Cancer Classification system.
 
-## Minikube Deployment
-```bash
-minikube image build -t mlo-project:local .
-kubectl apply -f k8s/
-kubectl set image deployment/breast-cancer-api api=docker.io/library/mlo-project:local
-kubectl patch deployment breast-cancer-api -p '{"spec":{"template":{"spec":{"containers":[{"name":"api","imagePullPolicy":"IfNotPresent"}]}}}}'
-kubectl get pods
-kubectl port-forward svc/breast-cancer-api-svc 8000:80
+### Architecture
+
+- **LLM:** Qwen2.5:3b served locally using Ollama.
+- **Agent:** Python-based assistant.
+- **Prediction Tool:** `agent/prediction_tool.py`
+- **Backend API:** Part 1 FastAPI inference service.
+- **Input Validation:** Python-based validation before prediction.
+- **Testing:** Pytest automated tests.
+
+### Required Features
+
+The prediction model requires exactly 10 numerical features:
+
+1. mean_radius
+2. mean_texture
+3. mean_perimeter
+4. mean_area
+5. mean_smoothness
+6. mean_compactness
+7. mean_concavity
+8. mean_concave_points
+9. mean_symmetry
+10. mean_fractal_dimension
+
+### Setup
+
+Create and activate a virtual environment:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
 ```
 
-## LLM Setup (Ollama — Person 1)
+Install dependencies:
 
-This project uses **Ollama** to serve the local LLM (`qwen2.5:3b`) for the agent.
+```powershell
+python -m pip install -r requirements.txt
+```
 
-### Prerequisites
-- WSL2 Ubuntu / Linux environment
-- `zstd` installed (`sudo apt-get update && sudo apt-get install -y zstd`)
+### Running the Agent
 
-### Installation & Model Pull
-    curl -fsSL https://ollama.com/install.sh | sh
-    ollama --version
-    curl http://127.0.0.1:11434
-    ollama pull qwen2.5:3b
+Make sure Ollama is running and the Qwen model is available:
 
-### Integration Contract
-- **Base URL:** `http://127.0.0.1:11434`
-- **Model:** `qwen2.5:3b`
-- **Benchmark & Selection Rationale:** See `MODEL_SELECTION_MEMO.md` and `llm_benchmark.json`.
+```bash
+ollama pull qwen2.5:3b
+```
 
-> **Note for Kubernetes / Minikube:** If running Ollama inside Minikube alongside Argo CD and monitoring stacks causes memory pressure, run Ollama via Docker Compose next to the cluster and document that deployment topology here.
+Make sure the Part 1 FastAPI service is running on port 8000.
+
+Start the Agent from the project root:
+
+```powershell
+python -m agent.agent
+```
+
+### Prediction Input
+
+The Agent accepts a JSON object containing all 10 required features.
+Both single-line and multi-line JSON input are supported.
+
+Example:
+
+```json
+{
+  "mean_radius": 17.99,
+  "mean_texture": 10.38,
+  "mean_perimeter": 122.8,
+  "mean_area": 1001.0,
+  "mean_smoothness": 0.1184,
+  "mean_compactness": 0.2776,
+  "mean_concavity": 0.3001,
+  "mean_concave_points": 0.1471,
+  "mean_symmetry": 0.2419,
+  "mean_fractal_dimension": 0.07871
+}
+```
+
+### Input Validation and Guardrails
+
+Python validates the input before calling the Part 1 prediction service.
+
+The validation layer rejects:
+
+- Missing features.
+- Unexpected features.
+- Non-numeric values.
+- NaN and Infinity values.
+- Boolean values.
+
+### Automated Tests
+
+Run the validation test suite:
+
+```powershell
+python -m pytest tests/test_agent.py -v
+```
+
+The test suite currently includes 8 automated tests covering
+valid inputs and invalid feature values.
+
+### Important Notice
+
+This project is experimental and is not a medical diagnosis.
+Predictions must not replace professional medical evaluation.
