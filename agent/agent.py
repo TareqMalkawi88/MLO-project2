@@ -3,6 +3,12 @@ import json
 import math
 import ollama
 
+from observability.telemetry import (
+    track_operation,
+    record_llm_tokens,
+    start_metrics_server,
+    record_tool_call,
+)
 from agent.prediction_tool import predict_breast_cancer
 
 MODEL = "qwen2.5:3b"
@@ -204,32 +210,37 @@ def run_prediction(user_message: str) -> str:
         user_arguments = json.loads(user_message)
         validated_features = validate_features(user_arguments)
 
-    except (json.JSONDecodeError, ValueError) as exc:
-        return f"Input error: {exc}"
+    except (ValueError, RuntimeError) as exc:
+        return f"Prediction error: {exc}"
 
     try:
-        response = ollama.chat(
-            model=MODEL,
-            messages=[
-                {
-                    "role": "system",
-                    "content": SYSTEM_PROMPT
-                },
-                {
-                    "role": "user",
-                    "content": (
-                        "The following JSON contains the validated "
-                        "user-provided features. Call the prediction "
-                        "tool using exactly these values:\n"
-                        + json.dumps(
-                            validated_features,
-                            ensure_ascii=False
+        with track_operation("llm.call") as span:
+            response = ollama.chat(
+                model=MODEL,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": SYSTEM_PROMPT
+                    },
+                    {
+                        "role": "user",
+                        "content": (
+                            "The following JSON contains the validated "
+                            "user-provided features. Call the prediction "
+                            "tool using exactly these values:\n"
+                            + json.dumps(
+                                validated_features,
+                                ensure_ascii=False
+                            )
                         )
-                    )
-                }
-            ],
-            tools=[PREDICTION_TOOL]
-        )
+                    }
+                ],
+                tools=[PREDICTION_TOOL]
+            )
+
+            span.set_attribute("llm.model", MODEL)
+            span.set_attribute("llm.operation", "tool_call")
+            record_llm_tokens(response)
 
     except Exception as exc:
         return f"LLM error: {exc}"
@@ -271,7 +282,9 @@ def run_prediction(user_message: str) -> str:
             flush=True
         )
 
-        result = predict_breast_cancer(verified_features)
+        with track_operation("tool.predict_breast_cancer"):
+            result = predict_breast_cancer(verified_features)
+            record_tool_call("success")
 
         print(
             "[TOOL RESULT] Part 1 API prediction completed",
@@ -281,6 +294,7 @@ def run_prediction(user_message: str) -> str:
         return format_prediction_result(result)
 
     except (ValueError, RuntimeError) as exc:
+        record_tool_call("error")
         return f"Prediction error: {exc}"
 
 
@@ -291,19 +305,24 @@ def run_agent(user_message: str) -> str:
         return run_prediction(user_message)
 
     try:
-        response = ollama.chat(
-            model=MODEL,
-            messages=[
-                {
-                    "role": "system",
-                    "content": SYSTEM_PROMPT
-                },
-                {
-                    "role": "user",
-                    "content": user_message
-                }
-            ]
-        )
+        with track_operation("llm.call") as span:
+            response = ollama.chat(
+                model=MODEL,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": SYSTEM_PROMPT
+                    },
+                    {
+                        "role": "user",
+                        "content": user_message
+                    }
+                ]
+            )
+
+            span.set_attribute("llm.model", MODEL)
+            span.set_attribute("llm.operation", "chat")
+            record_llm_tokens(response)
 
         return response.message.content or (
             "I could not generate a response."
@@ -311,9 +330,9 @@ def run_agent(user_message: str) -> str:
 
     except Exception as exc:
         return f"LLM error: {exc}"
-
-
+    
 def main():
+    start_metrics_server()
     print("Breast Cancer Classification Agent")
     print("Model:", MODEL)
     print("Required features:", len(FEATURES))
