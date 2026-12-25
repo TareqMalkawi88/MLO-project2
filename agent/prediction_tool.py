@@ -1,6 +1,10 @@
-﻿import requests
+﻿
+import requests
 
-PART1_API_URL = "http://127.0.0.1:8000/predict"
+from observability.telemetry import track_operation
+from observability.drift.drift_monitor import record_features
+
+PART1_API_URL = "http://127.0.0.1:8001/predict"
 
 FEATURES = [
     "mean_radius",
@@ -41,16 +45,24 @@ def predict_breast_cancer(features: dict) -> dict:
 
         payload[name] = float(value)
 
-    try:
-        response = requests.post(
-            PART1_API_URL,
-            json=payload,
-            timeout=15,
-        )
-        response.raise_for_status()
-        return response.json()
+    with track_operation("part1_api.predict") as span:
+        span.set_attribute("api.service", "part1_fastapi")
+        span.set_attribute("api.operation", "predict")
 
-    except requests.RequestException as exc:
-        raise RuntimeError(
-            f"Could not reach Part 1 prediction API: {exc}"
-        ) from exc
+        try:
+            response = requests.post(
+                PART1_API_URL,
+                json=payload,
+                timeout=15,
+            )
+            span.set_attribute("http.status_code", response.status_code)
+            response.raise_for_status()
+            result = response.json()
+
+            record_features(payload)
+            return result
+
+        except requests.RequestException as exc:
+            raise RuntimeError(
+                "Could not reach Part 1 prediction API."
+            ) from exc

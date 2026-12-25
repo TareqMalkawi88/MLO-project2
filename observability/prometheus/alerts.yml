@@ -1,0 +1,49 @@
+
+groups:
+  - name: ai-agent-slo-alerts
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum(rate(agent_errors_total[5m]))
+            /
+            clamp_min(sum(rate(agent_requests_total[5m])), 0.001)
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "AI Agent error rate exceeds 5%"
+          description: "The error rate has remained above the 5% SLO threshold for 2 minutes."
+
+      - alert: HighP95Latency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (
+              rate(agent_operation_duration_seconds_bucket[5m])
+            )
+          ) > 30
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "AI Agent P95 latency exceeds 30 seconds"
+          description: "The P95 operation latency has exceeded the 30-second SLO threshold for 2 minutes."
+
+      - alert: AgentMetricsUnavailable
+        expr: up{job="breast-cancer-ai-agent"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "AI Agent metrics endpoint is unavailable"
+          description: "Prometheus cannot scrape the AI Agent metrics endpoint."
+      - alert: ModelFeatureDriftDetected
+        expr: model_feature_drift_detected == 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Model feature drift detected"
+          description: "PSI for feature {{ $labels.feature }} has reached or exceeded the configured threshold of 0.2."
