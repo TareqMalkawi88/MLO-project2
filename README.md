@@ -163,3 +163,13 @@ The Agent was manually tested with:
 ### Important Notice
 
 This project is experimental and is not a medical diagnosis. Predictions must not replace professional medical evaluation.
+
+## Deployment, GitOps and FinOps (Person 5)
+
+- [Architecture diagram](docs/ARCHITECTURE.md)
+- [Deployment runbook](docs/DEPLOYMENT.md): minikube, Argo CD, cost measurement and the fault demo
+- Kubernetes manifests: `deploy/k8s`. Argo CD Application: `deploy/argocd`.
+- Cost measurement: `scripts/cost_report.py`
+
+In Kubernetes the agent runs as an HTTP service (`agent/server.py`). The
+command-line agent still works as described above.
