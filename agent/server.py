@@ -1,3 +1,4 @@
+
 """HTTP entry point for the agent, used by the Kubernetes deployment.
 
 agent.agent is an interactive CLI, which cannot serve requests in a pod.
@@ -10,6 +11,7 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from guardrails.security import inspect_input
 from opentelemetry.trace import Status, StatusCode
 
 from agent.agent import MODEL, TOOL_SCHEMA_MODE, run_agent
@@ -59,7 +61,10 @@ class AgentHandler(BaseHTTPRequestHandler):
             length = -1
 
         if length < 0:
-            self._reply(411, {"error": "A valid Content-Length is required"})
+            self._reply(
+                411,
+                {"error": "A valid Content-Length is required"}
+            )
             return
 
         if length > MAX_BODY_BYTES:
@@ -68,16 +73,42 @@ class AgentHandler(BaseHTTPRequestHandler):
             return
 
         try:
-            message = json.loads(self.rfile.read(length))["message"]
+            body = json.loads(self.rfile.read(length))
+            message = body["message"]
+
             if not isinstance(message, str) or not message.strip():
                 raise ValueError
+
         except (ValueError, KeyError, TypeError):
-            self._reply(400, {"error": 'Expected {"message": "text"}'})
+            self._reply(
+                400,
+                {"error": 'Expected {"message": "text"}'}
+            )
             return
+
+        # Apply security guardrails before calling the LLM.
+        guardrail_result = inspect_input(message)
+
+        if guardrail_result.action == "reject":
+            self._reply(400, {
+                "error": guardrail_result.reason
+            })
+            return
+
+        if guardrail_result.action == "block":
+            self._reply(403, {
+                "error": guardrail_result.reason
+            })
+            return
+
+        # Use sanitized input.
+        # Original personal information is never sent to the LLM.
+        message = guardrail_result.message
 
         # The parent span joins the LLM and tool spans into one trace.
         with tracer.start_as_current_span("agent.request") as span:
             answer = run_agent(message)
+
             if answer.startswith(FAILURE_PREFIXES):
                 span.set_status(Status(StatusCode.ERROR))
 
@@ -91,8 +122,17 @@ class AgentHandler(BaseHTTPRequestHandler):
 
 def main():
     start_metrics_server()
-    print(f"[AGENT] Listening on :{PORT} ({MODEL}, {TOOL_SCHEMA_MODE})", flush=True)
-    ThreadingHTTPServer(("0.0.0.0", PORT), AgentHandler).serve_forever()
+
+    print(
+        f"[AGENT] Listening on :{PORT} "
+        f"({MODEL}, {TOOL_SCHEMA_MODE})",
+        flush=True
+    )
+
+    ThreadingHTTPServer(
+        ("0.0.0.0", PORT),
+        AgentHandler
+    ).serve_forever()
 
 
 if __name__ == "__main__":
