@@ -1,0 +1,20 @@
+# Packages the monitoring files in this folder as ConfigMaps, so that
+# Docker Compose and Kubernetes share the same alerts and dashboard.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+configMapGenerator:
+  - name: prometheus-alerts
+    files:
+      - prometheus/alerts.yml
+  - name: tempo-config
+    files:
+      - tempo.yml
+  - name: grafana-datasources
+    files:
+      - grafana/provisioning/datasources/prometheus.yml
+  - name: grafana-dashboard-provider
+    files:
+      - grafana/provisioning/dashboards/dashboards.yml
+  - name: grafana-dashboards
+    files:
+      - grafana/dashboards/agent-dashboard.json
