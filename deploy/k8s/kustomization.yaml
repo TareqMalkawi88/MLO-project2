@@ -13,7 +13,7 @@ configMapGenerator:
   - name: agent-config
     literals:
       - LLM_MODEL=qwen2.5:3b
-      - TOOL_SCHEMA_MODE=full
+      - TOOL_SCHEMA_MODE=compact
       - OLLAMA_HOST=http://ollama:11434
       - PART1_API_URL=http://breast-cancer-api-svc/predict
       - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://tempo:4318/v1/traces

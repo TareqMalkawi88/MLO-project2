@@ -1,0 +1,13 @@
+{
+  "measured_at": "2026-12-27T16:27:56+00:00",
+  "machine": "Linux x86_64",
+  "model": "qwen2.5:3b",
+  "tool_schema_mode": "full",
+  "requests": 20,
+  "succeeded": 15,
+  "prompt_tokens": 586.65,
+  "completion_tokens": 153.45,
+  "mean_seconds": 17.644441064850025,
+  "p95_seconds": 19.43466761000036,
+  "seconds_per_success": 23.525921419800035
+}
