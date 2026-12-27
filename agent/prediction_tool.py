@@ -1,10 +1,15 @@
 ﻿
+import os
+
 import requests
 
 from observability.telemetry import track_operation
 from observability.drift.drift_monitor import record_features
 
-PART1_API_URL = "http://127.0.0.1:8001/predict"
+PART1_API_URL = os.getenv(
+    "PART1_API_URL",
+    "http://127.0.0.1:8001/predict",
+)
 
 FEATURES = [
     "mean_radius",
