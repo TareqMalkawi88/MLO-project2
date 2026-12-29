@@ -24,7 +24,7 @@ images:
   # Both are built into minikube with "minikube image build".
   - name: agent
     newName: docker.io/library/mlo-project2-agent
-    newTag: v1
+    newTag: v2
   - name: part1-api
     newName: docker.io/library/mlo-project
     newTag: local
