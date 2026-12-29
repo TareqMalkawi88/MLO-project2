@@ -29,7 +29,7 @@ spec:
       initContainers:
         # Downloads the model once. Later restarts reuse the volume.
         - name: pull-model
-          image: ollama/ollama:latest
+          image: ollama/ollama:0.40.26
           imagePullPolicy: IfNotPresent
           env:
             - name: LLM_MODEL
@@ -49,7 +49,7 @@ spec:
               mountPath: /root/.ollama
       containers:
         - name: ollama
-          image: ollama/ollama:latest
+          image: ollama/ollama:0.40.26
           imagePullPolicy: IfNotPresent
           env:
             - name: OLLAMA_HOST

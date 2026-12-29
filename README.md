@@ -173,3 +173,9 @@ This project is experimental and is not a medical diagnosis. Predictions must no
 
 In Kubernetes the agent runs as an HTTP service (`agent/server.py`). The
 command-line agent still works as described above.
+
+### Why Ollama and not vLLM
+
+We serve one user at a time on a laptop CPU. vLLM is built for high throughput
+with many parallel requests on a GPU. Ollama runs a quantised `qwen2.5:3b` on the
+CPU with little setup, and it runs inside our minikube cluster.
