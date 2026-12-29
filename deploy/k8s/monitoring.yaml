@@ -15,7 +15,7 @@ spec:
       enableServiceLinks: false
       containers:
         - name: prometheus
-          image: prom/prometheus:latest
+          image: prom/prometheus:v3.17.0
           imagePullPolicy: IfNotPresent
           args:
             - --config.file=/etc/prometheus/prometheus.yml
@@ -127,7 +127,7 @@ spec:
       enableServiceLinks: false
       containers:
         - name: grafana
-          image: grafana/grafana:latest
+          image: grafana/grafana:13.4.1
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
