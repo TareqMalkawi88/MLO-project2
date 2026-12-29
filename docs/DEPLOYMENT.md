@@ -14,7 +14,7 @@ minikube start --cpus=4 --memory=8g
 Run from the root of this repository. The Part 1 repository is cloned next to it.
 
 ```
-minikube image build -t mlo-project2-agent:v1 .
+minikube image build -t mlo-project2-agent:v2 .
 git clone https://github.com/TareqMalkawi88/MLO-project ../MLO-project
 minikube image build -t mlo-project:local ../MLO-project
 minikube image ls
@@ -117,7 +117,7 @@ Argo CD does not undo step 2, because `part1-api.yaml` leaves out `replicas`.
 
 ## Releasing new agent code
 
-Build the image with a new tag (`v2`), then change `newTag` in
+Build the image with a new tag (`v3`), then change `newTag` in
 `deploy/k8s/kustomization.yaml` through a pull request.
 
 ## Troubleshooting
