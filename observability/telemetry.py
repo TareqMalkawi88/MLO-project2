@@ -72,6 +72,19 @@ LATENCY = Histogram(
     "agent_operation_duration_seconds",
     "Duration of agent operations",
     ["component"],
+    buckets=(
+        0.1,
+        0.5,
+        1,
+        2,
+        5,
+        10,
+        20,
+        30,
+        40,
+        60,
+        90,
+    ),
 )
 
 ERRORS = Counter(

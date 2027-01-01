@@ -22,7 +22,7 @@ FEATURES = [
 
 REFERENCE_PATH = Path(__file__).resolve().parent / "reference.csv"
 WINDOW_SIZE = 200
-MIN_SAMPLES = 20
+MIN_SAMPLES = 100
 PSI_THRESHOLD = 0.2
 EPSILON = 1e-6
 
