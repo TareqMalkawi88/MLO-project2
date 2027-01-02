@@ -1,6 +1,6 @@
 ﻿import requests
 
-PART1_API_URL = "http://127.0.0.1:8000/predict"
+PART1_API_URL = "http://127.0.0.1:8001/predict"
 
 FEATURES = [
     "mean_radius",
