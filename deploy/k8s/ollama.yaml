@@ -1,0 +1,89 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ollama-models
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ollama
+spec:
+  replicas: 1
+  progressDeadlineSeconds: 3600
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ollama
+  template:
+    metadata:
+      labels:
+        app: ollama
+    spec:
+      enableServiceLinks: false
+      initContainers:
+        # Downloads the model once. Later restarts reuse the volume.
+        - name: pull-model
+          image: ollama/ollama:0.40.26
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: LLM_MODEL
+              valueFrom:
+                configMapKeyRef:
+                  name: agent-config
+                  key: LLM_MODEL
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              ollama serve &
+              until ollama list >/dev/null 2>&1; do sleep 1; done
+              ollama show "$LLM_MODEL" >/dev/null 2>&1 || ollama pull "$LLM_MODEL"
+          volumeMounts:
+            - name: models
+              mountPath: /root/.ollama
+      containers:
+        - name: ollama
+          image: ollama/ollama:0.40.26
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: OLLAMA_HOST
+              value: 0.0.0.0:11434
+            - name: OLLAMA_KEEP_ALIVE
+              value: 24h
+            - name: OLLAMA_NUM_PARALLEL
+              value: "1"
+          ports:
+            - containerPort: 11434
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 11434
+          resources:
+            requests:
+              cpu: "1"
+              memory: 3Gi
+            limits:
+              memory: 5Gi
+          volumeMounts:
+            - name: models
+              mountPath: /root/.ollama
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: ollama-models
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ollama
+spec:
+  selector:
+    app: ollama
+  ports:
+    - port: 11434

@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: breast-cancer-agent
+resources:
+  - namespace.yaml
+  - part1-api.yaml
+  - ollama.yaml
+  - agent.yaml
+  - monitoring.yaml
+  - ../../observability
+configMapGenerator:
+  # A changed value gives the ConfigMap a new name, which restarts the pods.
+  - name: agent-config
+    literals:
+      - LLM_MODEL=qwen2.5:3b
+      - TOOL_SCHEMA_MODE=compact
+      - OLLAMA_HOST=http://ollama:11434
+      - PART1_API_URL=http://breast-cancer-api-svc/predict
+      - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://tempo:4318/v1/traces
+  - name: prometheus-config
+    files:
+      - prometheus.yml
+images:
+  # Both are built into minikube with "minikube image build".
+  - name: agent
+    newName: docker.io/library/mlo-project2-agent
+    newTag: v2
+  - name: part1-api
+    newName: docker.io/library/mlo-project
+    newTag: local

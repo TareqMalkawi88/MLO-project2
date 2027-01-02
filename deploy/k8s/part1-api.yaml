@@ -1,0 +1,53 @@
+# Part 1 model: https://github.com/TareqMalkawi88/MLO-project
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: breast-cancer-api
+spec:
+  # "replicas" is left out on purpose (the default is 1): Argo CD then does
+  # not undo "kubectl scale --replicas=0", which the fault demo uses.
+  selector:
+    matchLabels:
+      app: breast-cancer-api
+  template:
+    metadata:
+      labels:
+        app: breast-cancer-api
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: api
+          image: part1-api
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: breast-cancer-api-svc
+spec:
+  selector:
+    app: breast-cancer-api
+  ports:
+    - port: 80
+      targetPort: 8000

@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: breast-cancer-agent
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/TareqMalkawi88/MLO-project2.git
+    targetRevision: main
+    path: deploy/k8s
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: breast-cancer-agent
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
